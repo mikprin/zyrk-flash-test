@@ -257,7 +257,7 @@ def create_test(request: Request, config: Annotated[str, Form()],
     try:
         candidates = []
         for n, (meta, f) in enumerate(zip(cfg.candidates, files), 1):
-            name = secrets.token_hex(8) + ".jpg"
+            name = secrets.token_hex(8) + ".webp"
             try:
                 media.save_candidate(read_upload(f, meta.label), root / name)
             except media.BadImage as e:

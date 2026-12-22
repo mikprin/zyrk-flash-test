@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import httpx
 from PIL import Image, ImageOps
 
-SIZE = (1280, 720)
+SIZE = (854, 480)  # карточка не шире 420 CSS px, то есть 840 физических на Retina
 MAX_PIXELS = 40_000_000
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 AVATAR_HOSTS = {"yt3.ggpht.com", "yt3.googleusercontent.com"}
@@ -30,15 +30,19 @@ def _open(raw: bytes) -> Image.Image:
         raise BadImage("не удалось прочитать как JPG, PNG или WebP") from e
 
 
+def save_thumb(img: Image.Image, dest: Path) -> None:
+    """Единственный путь на диск и для обложек, и для фона: разница в резкости
+    или весе файла не должна выдавать кандидата."""
+    ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS).save(dest, "WEBP", quality=80)
+
+
 def save_candidate(raw: bytes, dest: Path) -> None:
-    """Все кандидаты приводятся к 1280x720 JPEG, как hq720 у фона: разница в
-    резкости или весе файла не должна выдавать кандидата."""
     img = _open(raw)
     if abs(img.width / img.height - 16 / 9) > 0.05:
         raise BadImage(f"нужно соотношение 16:9, а здесь {img.width}x{img.height}")
     if img.width < 640:
         raise BadImage(f"слишком маленькая ({img.width}x{img.height}), нужно от 640x360")
-    ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS).save(dest, "JPEG", quality=92)
+    save_thumb(img, dest)
 
 
 def save_avatar(raw: bytes, dest: Path) -> None:
@@ -64,15 +68,16 @@ def cache_feed(items: list[dict], directory: Path, url_prefix: str) -> list[dict
                 r = client.get(url)
                 if r.status_code != 200:
                     continue
-                if Image.open(io.BytesIO(r.content)).width <= 320:
+                img = _open(r.content)
+                if img.width <= 320:  # серая заглушка YouTube
                     continue
             except httpx.HTTPError:
                 unreachable = True
                 break
             except Exception:
                 continue
-            (directory / f"{vid}.jpg").write_bytes(r.content)
-            out["thumbnail_url"] = f"{url_prefix}/{vid}.jpg"
+            save_thumb(img, directory / f"{vid}.webp")
+            out["thumbnail_url"] = f"{url_prefix}/{vid}.webp"
             break
         if out["thumbnail_url"] is None:
             if not unreachable:

@@ -208,8 +208,36 @@ def test_preset_used_without_feed(client):
 def test_candidates_are_normalized(client):
     t = create(client, files=[png(1920, 1080), png(640, 360)]).json()
     for c in client.get(f"/api/v1/tests/{t['test_id']}").json()["candidates"]:
-        img = Image.open(io.BytesIO(client.get(c["image"]).content))
-        assert img.size == (1280, 720) and img.format == "JPEG"
+        r = client.get(c["image"])
+        img = Image.open(io.BytesIO(r.content))
+        assert img.size == (854, 480) and img.format == "WEBP" and r.headers["content-type"] == "image/webp"
+
+
+def test_feed_normalized_like_candidates(monkeypatch, tmp_path):
+    letterbox = Image.new("RGB", (480, 360), "black")
+    letterbox.paste("red", (0, 45, 480, 315))
+    b = io.BytesIO()
+    letterbox.save(b, "PNG")
+
+    def handler(req):
+        vid, name = req.url.path.split("/")[-2:]
+        if vid == "video000001" and name == "hq720.jpg":
+            return httpx.Response(200, content=png()[:200])  # битый файл: берём следующий адрес
+        if vid == "video000002":  # заглушка, 404, затем 4:3 с чёрными полями
+            return {"hq720.jpg": httpx.Response(200, content=png(120, 90)), "maxresdefault.jpg": httpx.Response(404),
+                    "hqdefault.jpg": httpx.Response(200, content=b.getvalue())}[name]
+        return httpx.Response(200, content=png())
+    real = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **k: real(transport=httpx.MockTransport(handler), **k))
+    out = REAL_CACHE(FEED[:3], tmp_path, "/m")
+    assert [o["thumbnail_url"] for o in out] == [f"/m/video{i:06d}.webp" for i in range(3)]
+    media.save_candidate(png(), tmp_path / "cand.webp")
+    cand = (tmp_path / "cand.webp").read_bytes()
+    assert (tmp_path / "video000000.webp").read_bytes() == cand  # тот же вход даёт тот же файл
+    for i in range(3):
+        img = Image.open(tmp_path / f"video{i:06d}.webp")
+        assert img.size == (854, 480) and img.format == "WEBP"
+        assert img.convert("RGB").getpixel((427, 4))[0] > 200  # чёрных полей нет
 
 
 def test_plan_balances_total_and_first_position():
@@ -243,5 +271,5 @@ def test_feed_cache_fallbacks_and_ssrf(monkeypatch, tmp_path):
     monkeypatch.setattr(httpx, "Client", lambda **k: real(transport=httpx.MockTransport(handler), **k))
     out = REAL_CACHE([{"video_id": "goodvideo00", "channel_avatar_url": "http://169.254.169.254/x"},
                       {"video_id": "deadvideo00"}], tmp_path / "feed", "/m")
-    assert [o["thumbnail_url"] for o in out] == ["/m/goodvideo00.jpg"]
+    assert [o["thumbnail_url"] for o in out] == ["/m/goodvideo00.webp"]
     assert out[0]["channel_avatar_url"] is None and not any("169.254" in a for a in asked)
