@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zyrk: какую обложку заметят</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/static/style.css"></head>
+<body><main class="page">
+<h1>Какую обложку заметят в ленте?</h1>
+<p class="lead">Загрузите варианты и отправьте ссылку друзьям. Они поищут ваше видео среди чужих на время, а потом выберут лучшую обложку в открытую.</p>
+<form id="form" novalidate>
+<h2>Обложки</h2>
+<label class="drop" id="drop"><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>
+Перетащите сюда от 2 до 6 картинок или нажмите, чтобы выбрать<br><small class="hint">JPG, PNG или WebP, 16:9, до 5 МБ</small></label>
+<div class="cands" id="cands"></div>
+<h2>Карточка видео</h2>
+<div class="fields">
+<label><span>Заголовок видео</span><input type="text" name="video_title" maxlength="200"></label>
+<label><span>Название канала</span><input type="text" name="channel_name" maxlength="100"></label>
+<label><span>Длительность</span><input type="text" name="duration" value="12:45" maxlength="9"></label>
+<label><span>Просмотры и дата</span><input type="text" name="views_and_date" value="18 тыс. просмотров • 3 часа назад" maxlength="100"></label>
+<label><span>Аватарка канала (по желанию)</span><input type="file" id="avatar" accept="image/jpeg,image/png,image/webp"></label>
+</div>
+<h2>Задание для друзей</h2>
+<label><span>Что увидит друг перед стартом</span><input type="text" name="tester_prompt" maxlength="300" placeholder="Найди моё видео про домашний сервер"></label>
+<h2>Лента, среди которой ищут</h2>
+<p class="hint">Перетащите кнопку на панель закладок. Откройте главную YouTube, прокрутите пару экранов и нажмите закладку: лента скопируется. Вставьте её сюда. Если оставить поле пустым, возьмём готовый набор.</p>
+<p><a class="btn" id="bookmarklet" href="#">Собрать ленту YT</a></p>
+<label><span>JSON из закладки</span><textarea name="feed" rows="4" spellcheck="false"></textarea></label>
+<p id="feedinfo" class="hint" role="status"></p>
+<h2>Показ</h2>
+<div class="fields">
+<label><span>Тема YouTube</span><select name="theme_mode"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="auto">Как на устройстве друга</option></select></label>
+<label><span>Режим</span><select name="flash_mode"><option value="search">Поиск на время</option><option value="strict">Строгий флеш: лента видна 600 мс</option></select></label>
+<label><span>Раундов на одного друга</span><select name="rounds_per_tester"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+</div>
+<p class="error" id="error" role="alert"></p>
+<button class="btn primary" id="submit">Создать тест</button>
+</form>
+<h2>Поручить агенту</h2>
+<p class="hint">По этой ссылке ИИ-агент прочитает инструкцию и сам создаст тест и заберёт результаты. В ней ваш секретный ключ: не давайте её посторонним.</p>
+<div class="row"><a id="agent" href="#">Инструкция для агента</a><button type="button" class="btn" id="agentcopy">Копировать ссылку</button></div>
+<section id="mine" hidden><h2>Тесты с этого устройства</h2><ul id="minelist"></ul></section>
+</main><script type="module" src="/static/create.js"></script></body></html>

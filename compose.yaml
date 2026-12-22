@@ -1,0 +1,16 @@
+name: zyrk-flash-test
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      CREATE_KEY: ${CREATE_KEY:?задайте CREATE_KEY в .env, см. .env.example}
+      TEST_TTL_HOURS: ${TEST_TTL_HOURS:-48}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-47821}:8000"
+    volumes:
+      - data:/data   # SQLite и картинки
+
+volumes:
+  data:
